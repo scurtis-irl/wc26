@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WC 2026">
+<title>World Cup 2026</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0f0d;
+    color: #e8e8e8;
+    font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+    max-width: 580px;
+    margin: 0 auto;
+    padding-bottom: 40px;
+    -webkit-text-size-adjust: 100%;
+  }
+  #header {
+    background: linear-gradient(135deg, #0d3320, #0a1f14);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    padding: 18px 14px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  #header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  #title { font-weight: 700; font-size: 17px; }
+  #subtitle { font-size: 11px; color: #4aaa88; margin-top: 2px; }
+  #refresh-wrap { margin-left: auto; text-align: right; }
+  #refresh-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #bbb;
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 11px;
+    cursor: pointer;
+    display: block;
+    margin-bottom: 3px;
+  }
+  #refresh-btn:disabled { color: #444; cursor: default; }
+  #updated-at { font-size: 9px; color: #444; }
+  #tabs { display: flex; gap: 6px; }
+  .tab {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #777;
+    border-radius: 20px;
+    padding: 5px 13px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: #1a6b3c;
+    border-color: #2a8b52;
+    color: #fff;
+    font-weight: 600;
+  }
+  #content { padding: 12px 10px 0; }
+  .date-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 2px 6px;
+  }
+  .date-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: #999;
+    white-space: nowrap;
+  }
+  .date-label.today { color: #4dba78; }
+  .date-label.past { color: #444; }
+  .date-rule { flex: 1; height: 1px; background: rgba(255,255,255,0.05); }
+  .date-count { font-size: 10px; color: #333; }
+  .match {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .match-group {
+    font-size: 9px;
+    color: #666;
+    width: 44px;
+    flex-shrink: 0;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .team {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #ccc;
+    min-width: 0;
+  }
+  .team.left { justify-content: flex-end; }
+  .team.right { justify-content: flex-start; }
+  .team.winner { color: #fff; font-weight: 700; }
+  .team.loser { color: #555; }
+  .team-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .left .team-name { text-align: right; }
+  .flag {
+    width: 27px;
+    height: 20px;
+    object-fit: cover;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .score-box { width: 54px; flex-shrink: 0; text-align: center; }
+  .score {
+    background: #1a6b3c;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: #fff;
+    display: inline-block;
+  }
+  .kick-time { color: #777; font-size: 11px; }
+  .ht-score { font-size: 9px; color: #444; margin-top: 2px; }
+  .venue {
+    font-size: 9px;
+    color: #3a3a3a;
+    width: 50px;
+    flex-shrink: 0;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: #555;
+  }
+  #loading .ball { font-size: 32px; margin-bottom: 10px; }
+  #loading .hint { font-size: 11px; color: #3a7; margin-top: 6px; }
+  #error-box {
+    background: rgba(180,40,40,0.15);
+    border: 1px solid rgba(180,40,40,0.3);
+    border-radius: 8px;
+    padding: 16px;
+    color: #f88;
+    text-align: center;
+    margin: 20px 0;
+    display: none;
+  }
+  #retry-btn {
+    margin-top: 10px;
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: #fff;
+    border-radius: 6px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-top">
+    <span style="font-size:22px">⚽</span>
+    <div>
+      <div id="title">World Cup 2026</div>
+      <div id="subtitle">USA · Mexico · Canada · Jun 11 – Jul 19</div>
+    </div>
+    <div id="refresh-wrap">
+      <button id="refresh-btn" onclick="load()">↻ Refresh</button>
+      <div id="updated-at"></div>
+    </div>
+  </div>
+  <div id="tabs">
+    <button class="tab active" onclick="setTab('all',this)">All</button>
+    <button class="tab" id="tab-results" onclick="setTab('results',this)">Results</button>
+    <button class="tab" id="tab-fixtures" onclick="setTab('fixtures',this)">Fixtures</button>
+  </div>
+</div>
+
+<div id="content">
+  <div id="loading">
+    <div class="ball">⚽</div>
+    <div>Loading matches…</div>
+    <div class="hint">Fetching from openfootball</div>
+  </div>
+  <div id="error-box">
+    <div id="error-msg"></div>
+    <button id="retry-btn" onclick="load()">Try again</button>
+  </div>
+  <div id="matches"></div>
+</div>
+
+<script>
+const FLAG_BASE = "https://flagcdn.com/48x36/";
+const DATA_URL = "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json";
+
+const TEAM_CODES = {
+  "Mexico":"mx","South Africa":"za","South Korea":"kr","Czech Republic":"cz",
+  "Saudi Arabia":"sa","Portugal":"pt","Argentina":"ar","Morocco":"ma","Brazil":"br",
+  "France":"fr","Senegal":"sn","Canada":"ca","Germany":"de","Ecuador":"ec",
+  "England":"gb-eng","Spain":"es","Japan":"jp","Australia":"au","Croatia":"hr",
+  "Netherlands":"nl","Belgium":"be","Uruguay":"uy","Ghana":"gh","Switzerland":"ch",
+  "Tunisia":"tn","Austria":"at","Scotland":"gb-sct","Haiti":"ht","USA":"us",
+  "Cape Verde":"cv","Ivory Coast":"ci","Curaçao":"cw","New Zealand":"nz",
+  "Norway":"no","Iran":"ir","Egypt":"eg","Algeria":"dz","Paraguay":"py",
+  "Colombia":"co","Uzbekistan":"uz","Panama":"pa","Jordan":"jo","Qatar":"qa","Iraq":"iq",
+};
+
+let allMatches = [];
+let currentTab = "all";
+
+function flagImg(team) {
+  const code = TEAM_CODES[team];
+  if (!code) return "";
+  return `<img class="flag" src="${FLAG_BASE}${code}.png" alt="${team}" onerror="this.style.display='none'">`;
+}
+
+function todayStr() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function formatDate(ds) {
+  return new Date(ds + "T12:00:00Z").toLocaleDateString("en-GB", {
+    weekday:"short", day:"numeric", month:"short"
+  }).toUpperCase();
+}
+
+function groupByDate(matches) {
+  const out = {};
+  for (const m of matches) {
+    if (!out[m.date]) out[m.date] = [];
+    out[m.date].push(m);
+  }
+  return out;
+}
+
+function renderMatches() {
+  const today = todayStr();
+  const filtered = allMatches.filter(m => {
+    if (currentTab === "results") return m.score && m.score.ft;
+    if (currentTab === "fixtures") return !m.score || !m.score.ft;
+    return true;
+  });
+
+  const played = allMatches.filter(m => m.score && m.score.ft).length;
+  const left = allMatches.filter(m => !m.score || !m.score.ft).length;
+  document.getElementById("tab-results").textContent = `Results (${played})`;
+  document.getElementById("tab-fixtures").textContent = `Fixtures (${left})`;
+
+  const byDate = groupByDate(filtered);
+  const dates = Object.keys(byDate).sort();
+
+  let html = "";
+  for (const date of dates) {
+    const isPast = date < today;
+    const isToday = date === today;
+    const labelClass = isToday ? "today" : isPast ? "past" : "";
+    const label = isToday ? "▶ TODAY" : formatDate(date);
+    html += `<div class="date-header">
+      <span class="date-label ${labelClass}">${label}</span>
+      <div class="date-rule"></div>
+      <span class="date-count">${byDate[date].length}m</span>
+    </div>`;
+
+    for (const m of byDate[date]) {
+      const played = m.score && m.score.ft;
+      const [s1, s2] = played ? m.score.ft : [null, null];
+      const win1 = played && s1 > s2;
+      const win2 = played && s2 > s1;
+      const t1Class = win1 ? "winner" : win2 ? "loser" : "";
+      const t2Class = win2 ? "winner" : win1 ? "loser" : "";
+      const group = m.group ? m.group.replace("Group ","Grp ") : (m.round || "");
+      const time = m.time ? m.time.replace(/\s?UTC.*/,"") : "TBD";
+      const ht = m.score && m.score.ht ? `<div class="ht-score">ht ${m.score.ht[0]}–${m.score.ht[1]}</div>` : "";
+
+      html += `<div class="match">
+        <div class="match-group">${group}</div>
+        <div class="team left ${t1Class}">
+          <span class="team-name">${m.team1}</span>
+          ${flagImg(m.team1)}
+        </div>
+        <div class="score-box">
+          ${played
+            ? `<span class="score">${s1}–${s2}</span>${ht}`
+            : `<span class="kick-time">${time}</span>`}
+        </div>
+        <div class="team right ${t2Class}">
+          ${flagImg(m.team2)}
+          <span class="team-name">${m.team2}</span>
+        </div>
+        <div class="venue">${m.ground || ""}</div>
+      </div>`;
+    }
+  }
+
+  document.getElementById("matches").innerHTML = html || '<div style="text-align:center;padding:40px;color:#555">No matches found.</div>';
+}
+
+function setTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  el.classList.add("active");
+  renderMatches();
+}
+
+async function load() {
+  document.getElementById("loading").style.display = "block";
+  document.getElementById("error-box").style.display = "none";
+  document.getElementById("matches").innerHTML = "";
+  document.getElementById("refresh-btn").disabled = true;
+  document.getElementById("refresh-btn").textContent = "Loading…";
+
+  try {
+    const res = await fetch(DATA_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    allMatches = data.matches || [];
+    renderMatches();
+    const now = new Date();
+    document.getElementById("updated-at").textContent =
+      now.toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
+  } catch(e) {
+    document.getElementById("error-msg").textContent = "⚠️ " + e.message;
+    document.getElementById("error-box").style.display = "block";
+  } finally {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("refresh-btn").disabled = false;
+    document.getElementById("refresh-btn").textContent = "↻ Refresh";
+  }
+}
+
+load();
+</script>
+</body>
+</html>
